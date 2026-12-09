@@ -6242,216 +6242,149 @@ that happened outside of any test, eg. in fixtures.</p>
 <div class="sect4">
 <h5 id="_running_headless"><a class="anchor" href="#_running_headless"></a><a class="link" href="#_running_headless">Running Headless</a></h5>
 <div class="paragraph">
-<p>shadow-cljs doesn&#8217;t include a browser. The following script uses <a href="https://playwright.dev">Playwright</a> to run the tests in a headless browser.
+<p>The <code>shadow-cljs</code> npm package ships a headless runner (<code>shadow-cljs-browser-test</code>, also runnable directly via <code>node node_modules/shadow-cljs/browser-test.mjs</code>).
 It prints the results and exits with <code>0</code> if all tests passed, <code>1</code> if any failed and <code>2</code> if the tests could not run
 (eg. the build is missing, the page failed to load, the tests timed out or nothing matched <code>--test</code>).</p>
+</div>
+<div class="paragraph">
+<p>shadow-cljs doesn&#8217;t bundle a browser itself. By default (<code>--driver=auto</code>) it uses <a href="https://playwright.dev">Playwright</a> (<code>playwright</code> or <code>playwright-core</code>) if installed in your project, or falls back to a local Chrome/Chromium installation over CDP (<code>CHROME_BIN</code> or <code>--chrome=&lt;path&gt;</code>) with no extra npm dependencies. Install Playwright if you want Playwright-managed browsers or <code>firefox</code>/<code>webkit</code> support:</p>
 </div>
 <div class="listingblock">
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="bash">npm install --save-dev playwright
-npx playwright install chromium
-
-npx shadow-cljs compile test   # or: npx shadow-cljs release test
-node run-browser-tests.mjs out/test
-node run-browser-tests.mjs out/test --test=my.app.core-test
-node run-browser-tests.mjs http://localhost:8021 --json</code></pre>
+npx playwright install chromium</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="bash">npx shadow-cljs compile test   # or: npx shadow-cljs release test
+npx shadow-cljs-browser-test out/test
+npx shadow-cljs-browser-test out/test --test=my.app.core-test
+npx shadow-cljs-browser-test http://localhost:8021 --json</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>Given a directory it serves the <code>:test-dir</code> itself, so no <code>:dev-http</code> server is needed. Given a URL it uses the already running server,
-eg. the <code>:dev-http</code> of a running <code>watch</code>. <code>--console</code> also prints the console output of the page.
+eg. the <code>:dev-http</code> of a running <code>watch</code>.
 Both <code>compile</code> and <code>release</code> builds run without a shadow-cljs server. Only <code>watch</code> builds connect for hot-reload.
 The optimized <code>release</code> builds are a better fit for CI.</p>
 </div>
+<div class="hdlist">
+<table>
+<tr>
+<td class="hdlist1">
+<code>--test=&lt;ns-or-id&gt;</code>
+</td>
+<td class="hdlist2">
+<p>Only run these namespaces or test IDs (comma-separated).</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--filter=&lt;text&gt;</code>
+</td>
+<td class="hdlist2">
+<p>Substring filter for tests (comma-separated).</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--json</code>
+</td>
+<td class="hdlist2">
+<p>Print the JSON report instead of plain text.</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--console</code>
+</td>
+<td class="hdlist2">
+<p>Also echo page console output and uncaught errors to stderr.</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--driver=auto\|playwright\|cdp</code>
+</td>
+<td class="hdlist2">
+<p>Browser automation driver (default <code>auto</code>).</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--browser=chromium\|firefox\|webkit</code>
+</td>
+<td class="hdlist2">
+<p>Playwright browser to use (default <code>chromium</code>).</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--chrome=&lt;path&gt;</code>
+</td>
+<td class="hdlist2">
+<p>Path to a Chromium/Chrome binary (alias <code>--executable-path</code>).</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--headed</code>
+</td>
+<td class="hdlist2">
+<p>Run the browser with a visible window instead of headless.</p>
+</td>
+</tr>
+<tr>
+<td class="hdlist1">
+<code>--timeout=&lt;ms&gt;</code>
+</td>
+<td class="hdlist2">
+<p>Timeout in ms (default <code>120000</code>).</p>
+</td>
+</tr>
+</table>
+</div>
+<div class="sect5">
+<h6 id="_programmatic_api"><a class="anchor" href="#_programmatic_api"></a><a class="link" href="#_programmatic_api">Programmatic API</a></h6>
+<div class="paragraph">
+<p>You can also import or require <code>"shadow-cljs/browser-test"</code> to build a custom test script:</p>
+</div>
 <div class="listingblock">
-<div class="title">run-browser-tests.mjs</div>
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="javascript"><span class="reserved">import</span> { run } from <span class="string"><span class="delimiter">&quot;</span><span class="content">shadow-cljs/browser-test</span><span class="delimiter">&quot;</span></span>;
+<span class="comment">// or: const { run } = require(&quot;shadow-cljs/browser-test&quot;);</span>
+
+const result = await run({
+  <span class="key">target</span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">out/test</span><span class="delimiter">&quot;</span></span>, <span class="comment">// directory or http(s):// URL</span>
+  <span class="key">test</span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">my.app.core-test</span><span class="delimiter">&quot;</span></span>,
+  <span class="key">driver</span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">auto</span><span class="delimiter">&quot;</span></span>,     <span class="comment">// &quot;auto&quot; | &quot;playwright&quot; | &quot;cdp&quot;</span>
+  <span class="key">browser</span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">chromium</span><span class="delimiter">&quot;</span></span>,
+  <span class="key">timeout</span>: <span class="integer">120000</span>,
+});
+
+console.log(result.text);
+process.exitCode = result.exitCode;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>run(opts)</code> resolves to <code>{ status, exitCode, report, text, pageErrors }</code>. You can also pass <code>page</code> (an existing Playwright <code>Page</code> which <code>run</code> will not close), <code>setupPage(page)</code>, <code>onConsole({ type, text })</code>, or <code>onPageError(err)</code>.</p>
+</div>
+<div class="paragraph">
+<p>To wrap the built-in CLI with project defaults:</p>
+</div>
+<div class="listingblock">
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="javascript"><span class="error">#</span>!<span class="regexp"><span class="delimiter">/</span><span class="content">usr</span><span class="delimiter">/</span></span>bin/env node
-<span class="comment">// Runs the tests of a shadow-cljs :browser-test build in a headless browser.</span>
-<span class="comment">// Prints the results and exits with 0 if all tests passed, 1 if any failed, 2 if the tests could not run.</span>
-<span class="comment">//</span>
-<span class="comment">// Requires playwright: npm install --save-dev playwright &amp;&amp; npx playwright install chromium</span>
-<span class="comment">//</span>
-<span class="comment">// Usage:</span>
-<span class="comment">//   node run-browser-tests.mjs &lt;test-dir-or-url&gt; [options]</span>
-<span class="comment">//</span>
-<span class="comment">//   &lt;test-dir-or-url&gt;  the :test-dir of a compiled or released build, served by this script,</span>
-<span class="comment">//                      or the URL of an already served test page, eg. http://localhost:8021</span>
-<span class="comment">//</span>
-<span class="comment">// Options:</span>
-<span class="comment">//   --test=a.ns,a.ns/some-test  only run these namespaces and tests</span>
-<span class="comment">//   --filter=text               only run tests whose ns/name contains text, comma separated alternatives</span>
-<span class="comment">//   --json                      print the JSON report instead of the text report</span>
-<span class="comment">//   --console                   also print the console output of the page</span>
-<span class="comment">//   --browser=chromium          chromium, firefox or webkit</span>
-<span class="comment">//   --timeout=120000            give up after this many ms</span>
+<span class="reserved">import</span> { runCli } from <span class="string"><span class="delimiter">&quot;</span><span class="content">shadow-cljs/browser-test</span><span class="delimiter">&quot;</span></span>;
 
-<span class="reserved">import</span> http from <span class="string"><span class="delimiter">&quot;</span><span class="content">node:http</span><span class="delimiter">&quot;</span></span>;
-<span class="reserved">import</span> fs from <span class="string"><span class="delimiter">&quot;</span><span class="content">node:fs</span><span class="delimiter">&quot;</span></span>;
-<span class="reserved">import</span> path from <span class="string"><span class="delimiter">&quot;</span><span class="content">node:path</span><span class="delimiter">&quot;</span></span>;
-
-const USAGE = <span class="string"><span class="delimiter">&quot;</span><span class="content">Usage: node run-browser-tests.mjs &lt;test-dir-or-url&gt; [--test=...] [--filter=...] [--json] [--console] [--browser=chromium] [--timeout=ms]</span><span class="delimiter">&quot;</span></span>;
-
-<span class="keyword">function</span> <span class="function">parseArgs</span>(argv) {
-  const opts = { <span class="key">target</span>: <span class="predefined-constant">null</span>, <span class="key">test</span>: <span class="predefined-constant">null</span>, <span class="key">filter</span>: <span class="predefined-constant">null</span>, <span class="key">json</span>: <span class="predefined-constant">false</span>, <span class="key">console</span>: <span class="predefined-constant">false</span>, <span class="key">browser</span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">chromium</span><span class="delimiter">&quot;</span></span>, <span class="key">timeout</span>: <span class="integer">120000</span> };
-  <span class="keyword">for</span> (const arg of argv) {
-    <span class="keyword">if</span> (arg === <span class="string"><span class="delimiter">&quot;</span><span class="content">--json</span><span class="delimiter">&quot;</span></span>) opts.json = <span class="predefined-constant">true</span>;
-    <span class="keyword">else</span> <span class="keyword">if</span> (arg === <span class="string"><span class="delimiter">&quot;</span><span class="content">--console</span><span class="delimiter">&quot;</span></span>) opts.console = <span class="predefined-constant">true</span>;
-    <span class="keyword">else</span> <span class="keyword">if</span> (arg.startsWith(<span class="string"><span class="delimiter">&quot;</span><span class="content">--test=</span><span class="delimiter">&quot;</span></span>)) opts.test = arg.slice(<span class="integer">7</span>);
-    <span class="keyword">else</span> <span class="keyword">if</span> (arg.startsWith(<span class="string"><span class="delimiter">&quot;</span><span class="content">--filter=</span><span class="delimiter">&quot;</span></span>)) opts.filter = arg.slice(<span class="integer">9</span>);
-    <span class="keyword">else</span> <span class="keyword">if</span> (arg.startsWith(<span class="string"><span class="delimiter">&quot;</span><span class="content">--browser=</span><span class="delimiter">&quot;</span></span>)) opts.browser = arg.slice(<span class="integer">10</span>);
-    <span class="keyword">else</span> <span class="keyword">if</span> (arg.startsWith(<span class="string"><span class="delimiter">&quot;</span><span class="content">--timeout=</span><span class="delimiter">&quot;</span></span>)) opts.timeout = parseInt(arg.slice(<span class="integer">10</span>), <span class="integer">10</span>);
-    <span class="keyword">else</span> <span class="keyword">if</span> (arg.startsWith(<span class="string"><span class="delimiter">&quot;</span><span class="content">--</span><span class="delimiter">&quot;</span></span>)) fail(<span class="error">`</span>Unknown option: <span class="predefined">$</span>{arg}<span class="error">\</span><span class="predefined">n$</span>{USAGE}<span class="error">`</span>);
-    <span class="keyword">else</span> opts.target = arg;
-  }
-  <span class="keyword">if</span> (!opts.target) fail(USAGE);
-  <span class="keyword">return</span> opts;
-}
-
-<span class="comment">// problems running the tests, as opposed to failing tests</span>
-<span class="reserved">class</span> RunnerError <span class="reserved">extends</span> Error {}
-
-<span class="keyword">function</span> <span class="function">fail</span>(msg) {
-  <span class="keyword">throw</span> <span class="keyword">new</span> RunnerError(msg);
-}
-
-async <span class="keyword">function</span> <span class="function">loadPlaywright</span>() {
-  <span class="keyword">for</span> (const name of [<span class="string"><span class="delimiter">&quot;</span><span class="content">playwright</span><span class="delimiter">&quot;</span></span>, <span class="string"><span class="delimiter">&quot;</span><span class="content">playwright-core</span><span class="delimiter">&quot;</span></span>]) {
-    <span class="keyword">try</span> {
-      <span class="keyword">return</span> await <span class="reserved">import</span>(name);
-    } <span class="keyword">catch</span> (e) {
-      <span class="comment">// try the next one</span>
-    }
-  }
-  fail(<span class="string"><span class="delimiter">&quot;</span><span class="content">playwright not found. Install it via: npm install --save-dev playwright &amp;&amp; npx playwright install chromium</span><span class="delimiter">&quot;</span></span>);
-}
-
-const MIME_TYPES = {
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.html</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">text/html; charset=utf-8</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.js</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">text/javascript; charset=utf-8</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.mjs</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">text/javascript; charset=utf-8</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.css</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">text/css; charset=utf-8</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.json</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">application/json</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.map</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">application/json</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.svg</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">image/svg+xml</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.png</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">image/png</span><span class="delimiter">&quot;</span></span>,
-  <span class="key"><span class="delimiter">&quot;</span><span class="content">.wasm</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">application/wasm</span><span class="delimiter">&quot;</span></span>,
-};
-
-<span class="comment">// minimal static file server for the generated index.html and its JS modules</span>
-<span class="keyword">function</span> <span class="function">serveDir</span>(dir) {
-  const root = path.resolve(dir);
-  <span class="keyword">if</span> (!fs.existsSync(path.join(root, <span class="string"><span class="delimiter">&quot;</span><span class="content">index.html</span><span class="delimiter">&quot;</span></span>))) {
-    fail(<span class="error">`</span><span class="predefined">$</span>{root}/index.html not found. Compile the :browser-test build first, eg. npx shadow-cljs compile test<span class="error">`</span>);
-  }
-
-  const server = http.createServer((req, res) =&gt; {
-    const urlPath = decodeURIComponent(<span class="keyword">new</span> URL(req.url, <span class="string"><span class="delimiter">&quot;</span><span class="content">http://localhost</span><span class="delimiter">&quot;</span></span>).pathname);
-    const file = path.join(root, urlPath.endsWith(<span class="string"><span class="delimiter">&quot;</span><span class="content">/</span><span class="delimiter">&quot;</span></span>) ? urlPath + <span class="string"><span class="delimiter">&quot;</span><span class="content">index.html</span><span class="delimiter">&quot;</span></span> : urlPath);
-    <span class="keyword">if</span> (!file.startsWith(root + path.sep)) {
-      res.writeHead(<span class="integer">403</span>).end();
-      <span class="keyword">return</span>;
-    }
-    fs.readFile(file, (err, data) =&gt; {
-      <span class="keyword">if</span> (err) {
-        res.writeHead(<span class="integer">404</span>).end();
-      } <span class="keyword">else</span> {
-        res.writeHead(<span class="integer">200</span>, { <span class="key"><span class="delimiter">&quot;</span><span class="content">content-type</span><span class="delimiter">&quot;</span></span>: MIME_TYPES[path.extname(file)] || <span class="string"><span class="delimiter">&quot;</span><span class="content">application/octet-stream</span><span class="delimiter">&quot;</span></span> });
-        res.end(data);
-      }
-    });
-  });
-
-  <span class="keyword">return</span> <span class="keyword">new</span> Promise((resolve) =&gt; {
-    server.listen(<span class="integer">0</span>, <span class="string"><span class="delimiter">&quot;</span><span class="content">127.0.0.1</span><span class="delimiter">&quot;</span></span>, () =&gt; {
-      resolve({ server, <span class="key">url</span>: <span class="error">`</span>http:<span class="comment">//127.0.0.1:${server.address().port}/` });</span>
-    });
-  });
-}
-
-async <span class="keyword">function</span> <span class="function">main</span>() {
-  const opts = parseArgs(process.argv.slice(<span class="integer">2</span>));
-  const pw = await loadPlaywright();
-  const browserType = pw[opts.browser];
-  <span class="keyword">if</span> (!browserType) fail(<span class="error">`</span>Unknown browser: <span class="predefined">$</span>{opts.browser}<span class="error">`</span>);
-
-  let server = <span class="predefined-constant">null</span>;
-  let url = opts.target;
-  <span class="keyword">if</span> (!<span class="regexp"><span class="delimiter">/</span><span class="content">^https?:</span><span class="content">\/</span><span class="content">\/</span><span class="delimiter">/</span></span>.test(url)) {
-    ({ server, url } = await serveDir(url));
-  }
-
-  const pageUrl = <span class="keyword">new</span> URL(url);
-  <span class="keyword">if</span> (opts.test) pageUrl.searchParams.set(<span class="string"><span class="delimiter">&quot;</span><span class="content">test</span><span class="delimiter">&quot;</span></span>, opts.test);
-  <span class="keyword">if</span> (opts.filter) pageUrl.searchParams.set(<span class="string"><span class="delimiter">&quot;</span><span class="content">filter</span><span class="delimiter">&quot;</span></span>, opts.filter);
-
-  const browser = await browserType.launch();
-  const pageErrors = [];
-  let exitCode = <span class="integer">2</span>;
-
-  <span class="keyword">try</span> {
-    const page = await browser.newPage();
-    page.on(<span class="string"><span class="delimiter">&quot;</span><span class="content">pageerror</span><span class="delimiter">&quot;</span></span>, (err) =&gt; {
-      pageErrors.push(err);
-      <span class="keyword">if</span> (opts.console) console.error(<span class="error">`</span>[pageerror] <span class="predefined">$</span>{err.stack || err.message}<span class="error">`</span>);
-    });
-    <span class="keyword">if</span> (opts.console) {
-      page.on(<span class="string"><span class="delimiter">&quot;</span><span class="content">console</span><span class="delimiter">&quot;</span></span>, (msg) =&gt; console.error(<span class="error">`</span>[console.<span class="predefined">$</span>{msg.type()}] <span class="predefined">$</span>{msg.text()}<span class="error">`</span>));
-    }
-
-    const deadline = Date.now() + opts.timeout;
-    const remaining = () =&gt; Math.max(<span class="integer">1</span>, deadline - Date.now());
-
-    await page.<span class="reserved">goto</span>(pageUrl.toString(), { <span class="key">timeout</span>: remaining() });
-
-    <span class="keyword">try</span> {
-      await page.waitForFunction(() =&gt; window.shadowTest, <span class="predefined-constant">null</span>, { <span class="key">timeout</span>: Math.min(remaining(), <span class="integer">30000</span>) });
-    } <span class="keyword">catch</span> (e) {
-      const errors = pageErrors.map((err) =&gt; <span class="error">`</span>  <span class="predefined">$</span>{err.message}<span class="error">`</span>).join(<span class="string"><span class="delimiter">&quot;</span><span class="char">\n</span><span class="delimiter">&quot;</span></span>);
-      fail(<span class="error">`</span>The page at <span class="predefined">$</span>{pageUrl} did not load the shadow-cljs test runner (window.shadowTest).<span class="error">`</span> +
-           (errors ? <span class="error">`</span><span class="error">\</span>nPage errors:<span class="error">\</span><span class="predefined">n$</span>{errors}<span class="error">`</span> : <span class="string"><span class="delimiter">&quot;</span><span class="delimiter">&quot;</span></span>));
-    }
-
-    const done = page.evaluate(() =&gt; shadowTest.done());
-    <span class="comment">// rejects when the browser is closed after a timeout, nothing left to do then</span>
-    done.<span class="keyword">catch</span>(() =&gt; {});
-
-    const report = await Promise.race([
-      done,
-      <span class="keyword">new</span> Promise((resolve) =&gt; setTimeout(() =&gt; resolve(<span class="predefined-constant">null</span>), remaining())),
-    ]);
-
-    <span class="keyword">if</span> (!report) {
-      fail(<span class="error">`</span>Tests did not complete within <span class="predefined">$</span>{opts.timeout}ms.<span class="error">`</span>);
-    }
-
-    <span class="keyword">if</span> (opts.json) {
-      console.log(JSON.stringify(report, <span class="predefined-constant">null</span>, <span class="integer">2</span>));
-    } <span class="keyword">else</span> {
-      console.log(await page.evaluate(() =&gt; shadowTest.text()));
-    }
-
-    <span class="keyword">if</span> (report.status === <span class="string"><span class="delimiter">&quot;</span><span class="content">passed</span><span class="delimiter">&quot;</span></span>) {
-      exitCode = <span class="integer">0</span>;
-    } <span class="keyword">else</span> <span class="keyword">if</span> (report.status === <span class="string"><span class="delimiter">&quot;</span><span class="content">failed</span><span class="delimiter">&quot;</span></span>) {
-      exitCode = <span class="integer">1</span>;
-    } <span class="keyword">else</span> {
-      <span class="comment">// &quot;idle&quot;, nothing ran. eg. --test or --filter didn't match anything</span>
-      <span class="keyword">if</span> (!opts.json) console.error(<span class="string"><span class="delimiter">&quot;</span><span class="content">No tests ran.</span><span class="delimiter">&quot;</span></span>);
-      exitCode = <span class="integer">2</span>;
-    }
-  } <span class="keyword">finally</span> {
-    await browser.close();
-    <span class="keyword">if</span> (server) server.close();
-  }
-
-  process.exit(exitCode);
-}
-
-main().<span class="keyword">catch</span>((e) =&gt; {
-  console.error(e <span class="keyword">instanceof</span> RunnerError ? e.message : (e.stack || String(e)));
-  process.exit(<span class="integer">2</span>);
+process.exitCode = await runCli(process.argv.slice(<span class="integer">2</span>), {
+  <span class="key">target</span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">out/test</span><span class="delimiter">&quot;</span></span>,
 });</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Lower-level helpers <code>serveDir</code>, <code>runOnPlaywrightPage</code>, <code>parseArgs</code>, <code>buildTestUrl</code>, <code>findChrome</code>, <code>loadPlaywright</code>, and <code>RunnerError</code> are exported from <code>"shadow-cljs/browser-test"</code> as well.</p>
 </div>
 </div>
 </div>

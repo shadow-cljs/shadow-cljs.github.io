@@ -149,30 +149,74 @@ that happened outside of any test, eg. in fixtures.
 
 ==== Running Headless
 
-shadow-cljs doesn't include a browser. The following script uses https://playwright.dev[Playwright] to run the tests in a headless browser.
+The `shadow-cljs` npm package ships a headless runner (`shadow-cljs-browser-test`, also runnable directly via `node node_modules/shadow-cljs/browser-test.mjs`).
 It prints the results and exits with `0` if all tests passed, `1` if any failed and `2` if the tests could not run
 (eg. the build is missing, the page failed to load, the tests timed out or nothing matched `--test`).
+
+shadow-cljs doesn't bundle a browser itself. By default (`--driver=auto`) it uses https://playwright.dev[Playwright] (`playwright` or `playwright-core`) if installed in your project, or falls back to a local Chrome/Chromium installation over CDP (`CHROME_BIN` or `--chrome=<path>`) with no extra npm dependencies. Install Playwright if you want Playwright-managed browsers or `firefox`/`webkit` support:
 
 ```bash
 npm install --save-dev playwright
 npx playwright install chromium
+```
 
+```bash
 npx shadow-cljs compile test   # or: npx shadow-cljs release test
-node run-browser-tests.mjs out/test
-node run-browser-tests.mjs out/test --test=my.app.core-test
-node run-browser-tests.mjs http://localhost:8021 --json
+npx shadow-cljs-browser-test out/test
+npx shadow-cljs-browser-test out/test --test=my.app.core-test
+npx shadow-cljs-browser-test http://localhost:8021 --json
 ```
 
 Given a directory it serves the `:test-dir` itself, so no `:dev-http` server is needed. Given a URL it uses the already running server,
-eg. the `:dev-http` of a running `watch`. `--console` also prints the console output of the page.
+eg. the `:dev-http` of a running `watch`.
 Both `compile` and `release` builds run without a shadow-cljs server. Only `watch` builds connect for hot-reload.
 The optimized `release` builds are a better fit for CI.
 
-.run-browser-tests.mjs
-[source,javascript]
-----
-include::run-browser-tests.mjs[]
-----
+[horizontal]
+`--test=<ns-or-id>`:: Only run these namespaces or test IDs (comma-separated).
+`--filter=<text>`:: Substring filter for tests (comma-separated).
+`--json`:: Print the JSON report instead of plain text.
+`--console`:: Also echo page console output and uncaught errors to stderr.
+`--driver=auto\|playwright\|cdp`:: Browser automation driver (default `auto`).
+`--browser=chromium\|firefox\|webkit`:: Playwright browser to use (default `chromium`).
+`--chrome=<path>`:: Path to a Chromium/Chrome binary (alias `--executable-path`).
+`--headed`:: Run the browser with a visible window instead of headless.
+`--timeout=<ms>`:: Timeout in ms (default `120000`).
+
+===== Programmatic API
+
+You can also import or require `"shadow-cljs/browser-test"` to build a custom test script:
+
+```javascript
+import { run } from "shadow-cljs/browser-test";
+// or: const { run } = require("shadow-cljs/browser-test");
+
+const result = await run({
+  target: "out/test", // directory or http(s):// URL
+  test: "my.app.core-test",
+  driver: "auto",     // "auto" | "playwright" | "cdp"
+  browser: "chromium",
+  timeout: 120000,
+});
+
+console.log(result.text);
+process.exitCode = result.exitCode;
+```
+
+`run(opts)` resolves to `{ status, exitCode, report, text, pageErrors }`. You can also pass `page` (an existing Playwright `Page` which `run` will not close), `setupPage(page)`, `onConsole({ type, text })`, or `onPageError(err)`.
+
+To wrap the built-in CLI with project defaults:
+
+```javascript
+#!/usr/bin/env node
+import { runCli } from "shadow-cljs/browser-test";
+
+process.exitCode = await runCli(process.argv.slice(2), {
+  target: "out/test",
+});
+```
+
+Lower-level helpers `serveDir`, `runOnPlaywrightPage`, `parseArgs`, `buildTestUrl`, `findChrome`, `loadPlaywright`, and `RunnerError` are exported from `"shadow-cljs/browser-test"` as well.
 
 ==== Using the REPL
 
