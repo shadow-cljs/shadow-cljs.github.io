@@ -205,6 +205,39 @@ process.exitCode = result.exitCode;
 
 `run(opts)` resolves to `{ status, exitCode, report, text, pageErrors }`. You can also pass `page` (an existing Playwright `Page` which `run` will not close), `setupPage(page)`, `onConsole({ type, text })`, or `onPageError(err)`.
 
+For a Chromium browser running on another machine, attach Playwright to its browser-level CDP URL and pass a dedicated test tab as `page`.
+Set `TEST_RUNNER_URL` to the compiled `:browser-test` page at an HTTPS address the browser can reach.
+Passing a local directory as `target` starts a server on the Node process's loopback interface, which is suitable for a browser on the same machine.
+
+```javascript
+import { chromium } from "playwright";
+import { run } from "shadow-cljs/browser-test";
+
+const { BROWSER_CDP_URL, TEST_RUNNER_URL } = process.env;
+if (!BROWSER_CDP_URL || !TEST_RUNNER_URL) {
+  throw new Error("Set BROWSER_CDP_URL and TEST_RUNNER_URL first.");
+}
+
+const browser = await chromium.connectOverCDP(BROWSER_CDP_URL).catch(() => {
+  throw new Error("Could not attach to Chromium using BROWSER_CDP_URL.");
+});
+try {
+  const page = await browser.newPage();
+  try {
+    const result = await run({ target: TEST_RUNNER_URL, page });
+    console.log(result.text);
+    process.exitCode = result.exitCode;
+  } finally {
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
+```
+
+Keep the CDP URL out of logs if it grants browser access.
+For example, the link:https://cloudbrowser.tv/virtual-browser#virtual-browser-automation[Cloudbrowser virtual browser guide] shows where to find the browser's CDP URL and explains the permissions it grants.
+
 To wrap the built-in CLI with project defaults:
 
 ```javascript

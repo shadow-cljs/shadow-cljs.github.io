@@ -6371,6 +6371,42 @@ process.exitCode = result.exitCode;</code></pre>
 <p><code>run(opts)</code> resolves to <code>{ status, exitCode, report, text, pageErrors }</code>. You can also pass <code>page</code> (an existing Playwright <code>Page</code> which <code>run</code> will not close), <code>setupPage(page)</code>, <code>onConsole({ type, text })</code>, or <code>onPageError(err)</code>.</p>
 </div>
 <div class="paragraph">
+<p>For a Chromium browser running on another machine, attach Playwright to its browser-level CDP URL and pass a dedicated test tab as <code>page</code>.
+Set <code>TEST_RUNNER_URL</code> to the compiled <code>:browser-test</code> page at an HTTPS address the browser can reach.
+Passing a local directory as <code>target</code> starts a server on the Node process&#8217;s loopback interface, which is suitable for a browser on the same machine.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="CodeRay highlight"><code data-lang="javascript"><span class="reserved">import</span> { chromium } from <span class="string"><span class="delimiter">&quot;</span><span class="content">playwright</span><span class="delimiter">&quot;</span></span>;
+<span class="reserved">import</span> { run } from <span class="string"><span class="delimiter">&quot;</span><span class="content">shadow-cljs/browser-test</span><span class="delimiter">&quot;</span></span>;
+
+const { BROWSER_CDP_URL, TEST_RUNNER_URL } = process.env;
+<span class="keyword">if</span> (!BROWSER_CDP_URL || !TEST_RUNNER_URL) {
+  <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="string"><span class="delimiter">&quot;</span><span class="content">Set BROWSER_CDP_URL and TEST_RUNNER_URL first.</span><span class="delimiter">&quot;</span></span>);
+}
+
+const browser = await chromium.connectOverCDP(BROWSER_CDP_URL).<span class="keyword">catch</span>(() =&gt; {
+  <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="string"><span class="delimiter">&quot;</span><span class="content">Could not attach to Chromium using BROWSER_CDP_URL.</span><span class="delimiter">&quot;</span></span>);
+});
+<span class="keyword">try</span> {
+  const page = await browser.newPage();
+  <span class="keyword">try</span> {
+    const result = await run({ <span class="key">target</span>: TEST_RUNNER_URL, page });
+    console.log(result.text);
+    process.exitCode = result.exitCode;
+  } <span class="keyword">finally</span> {
+    await page.close();
+  }
+} <span class="keyword">finally</span> {
+  await browser.close();
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Keep the CDP URL out of logs if it grants browser access.
+For example, the <a href="https://cloudbrowser.tv/virtual-browser#virtual-browser-automation">Cloudbrowser virtual browser guide</a> shows where to find the browser&#8217;s CDP URL and explains the permissions it grants.</p>
+</div>
+<div class="paragraph">
 <p>To wrap the built-in CLI with project defaults:</p>
 </div>
 <div class="listingblock">
@@ -8511,7 +8547,7 @@ that project and understand its setup, build, etc.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-11-10 18:13:43 UTC
+Last updated 2026-12-13 07:06:01 UTC
 </div>
 </div>
 </body>
